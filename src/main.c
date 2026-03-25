@@ -61,7 +61,7 @@ int main()
     printf("Received %d bytes: %s\n", bytesRead, buffer);
 
     // Create an empty response
-    char response[] = { 
+    char header[] = { 
             // Header (12 bytes)
             buffer[0], buffer[1], // Transaction ID
             0x81, 0x80,           // Response flags (NOT 0x01, 0x00!)
@@ -70,12 +70,16 @@ int main()
             0x00, 0x00,           // Authority Count: 0
             0x00, 0x00,           // Additional Count: 0 
         };
+    char* response = (char*) malloc(bytesRead);
+    memcpy(response, buffer, bytesRead);
+    memcpy(response, header, 12 * sizeof(char));
 
     // Send response
-    if (sendto(udpSocket, response, sizeof(response), 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
+    if (sendto(udpSocket, response, bytesRead, 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
     {
       perror("Failed to send response");
     }
+    free(response);
   }
 
   close(udpSocket);
