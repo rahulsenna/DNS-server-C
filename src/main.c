@@ -61,7 +61,15 @@ int main()
     printf("Received %d bytes: %s\n", bytesRead, buffer);
 
     // Create an empty response
-    char response[] = { '\0' };
+    char response[] = { 
+            // Header (12 bytes)
+            buffer[0], buffer[1], // Transaction ID
+            0x81, 0x80,           // Response flags (NOT 0x01, 0x00!)
+            0x00, 0x01,           // Question Count: 1
+            0x00, 0x01,           // Answer Count: 1 (NOT 0!)
+            0x00, 0x00,           // Authority Count: 0
+            0x00, 0x00,           // Additional Count: 0 
+        };
 
     // Send response
     if (sendto(udpSocket, response, sizeof(response), 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
