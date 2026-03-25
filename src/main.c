@@ -70,12 +70,23 @@ int main()
             0x00, 0x00,           // Authority Count: 0
             0x00, 0x00,           // Additional Count: 0 
         };
-    char* response = (char*) malloc(bytesRead);
+
+    char answer_section[] = {
+            0xC0, 0x0C,             // Name: pointer to domain at offset 12
+            0x00, 0x01,             // TYPE: A record (IPv4 address)
+            0x00, 0x01,             // CLASS: Internet
+            0x00, 0x00, 0x01, 0x2C, // TTL: 300 seconds
+            0x00, 0x04,             // RDLENGTH: 4 bytes
+            127, 0, 0, 1            // RDATA: 127.0.0.1 (localhost)
+    };
+    size_t response_size = bytesRead + sizeof(answer_section);
+    char* response = (char*) malloc(response_size);
     memcpy(response, buffer, bytesRead);
-    memcpy(response, header, 12 * sizeof(char));
+    memcpy(response, header, sizeof(header));
+    memcpy(response+bytesRead, answer_section, sizeof(answer_section));
 
     // Send response
-    if (sendto(udpSocket, response, bytesRead, 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
+    if (sendto(udpSocket, response, response_size, 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
     {
       perror("Failed to send response");
     }
