@@ -6,9 +6,30 @@
 #include <string.h>
 #include <errno.h>
 #include <unistd.h>
+#include <arpa/inet.h>
 
-int main()
+int main(int argc, char* argv[])
 {
+  char* ip_str = argv[2];
+  char* colon = strchr(argv[2], ':');
+  char* port_str = colon + 1;
+  *colon = 0;
+
+  struct in_addr resolver_ip;
+  inet_pton(AF_INET, ip_str, &resolver_ip);
+  uint16_t resolver_port = htons((uint16_t) atoi(port_str));
+
+  int fwd_sock = socket(AF_INET, SOCK_DGRAM, 0);
+  struct timeval tv = { .tv_sec = 5, .tv_usec = 0 };
+  setsockopt(fwd_sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+  struct sockaddr_in resolver_addr = {
+    .sin_family = AF_INET,
+    .sin_port = resolver_port,
+    .sin_addr = resolver_ip,
+  };
+  socklen_t resolver_addr_len = sizeof(resolver_addr);
+
   // Disable output buffering
   setbuf(stdout, NULL);
   setbuf(stderr, NULL);
@@ -93,6 +114,29 @@ int main()
     };
 
     uint16_t question_count = ntohs(*(uint16_t*) (buffer + 4));
+
+    if (question_count == 1)
+    {
+      if (sendto(fwd_sock, buffer, bytesRead, 0, (struct sockaddr*) &resolver_addr, sizeof(resolver_addr)) == -1)
+      {
+        perror("Failed to forward query"); continue;
+      }
+
+      char fwd_response[512];
+      int fwd_bytes = recvfrom(fwd_sock, fwd_response, sizeof(fwd_response), 0, (struct sockaddr*) &resolver_addr, &resolver_addr_len);
+
+      if (fwd_bytes == -1)
+      {
+        perror("Failed to receive resolver response"); continue;
+      }
+
+      if (sendto(udpSocket, fwd_response, fwd_bytes, 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
+      {
+        perror("Failed to relay response to client");
+      }
+      continue;
+    }
+
     size_t response_size = bytesRead + sizeof(answer_section) * question_count;
     char* response = (char*) malloc(response_size);
     memcpy(response, buffer, bytesRead);
