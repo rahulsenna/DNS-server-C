@@ -60,11 +60,23 @@ int main()
     buffer[bytesRead] = '\0';
     printf("Received %d bytes: %s\n", bytesRead, buffer);
 
-    // Create an empty response
+    uint16_t response_flags = ((uint8_t)buffer[2] << 8) | buffer[3];
+    response_flags |=
+        (1 << 15) |   // QR: Response
+        (0 << 11) |   // OPCODE: Standard
+        (0 << 10) |   // AA: Authoritative
+        (0 << 9)  |   // TC: Not truncated
+        (0 << 8)  |   // RD: Recursion desired
+        (0 << 7)  |   // RA: Recursion not available
+        (0 << 4)  |   // Z: Reserved
+        (1 << 2);     // RCODE: No error
+    uint8_t rf_high = (response_flags >> 8);
+    uint8_t rf_low  = response_flags;
+
     char header[] = { 
             // Header (12 bytes)
             buffer[0], buffer[1], // Transaction ID
-            0x81, 0x80,           // Response flags (NOT 0x01, 0x00!)
+            rf_high, rf_low,      // Response flags
             0x00, 0x01,           // Question Count: 1
             0x00, 0x01,           // Answer Count: 1 (NOT 0!)
             0x00, 0x00,           // Authority Count: 0
