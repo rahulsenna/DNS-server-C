@@ -91,8 +91,8 @@ int main(int argc, char* argv[])
         (0 << 7)  |   // RA: Recursion not available
         (0 << 4)  |   // Z: Reserved
         (1 << 2);     // RCODE: No error
-    uint8_t rf_high = (response_flags >> 8);
-    uint8_t rf_low  = response_flags;
+    char rf_high = (response_flags >> 8);
+    char rf_low  = response_flags;
 
     char header[] = { 
             // Header (12 bytes)
@@ -104,7 +104,7 @@ int main(int argc, char* argv[])
             0x00, 0x00,           // Additional Count: 0 
         };
 
-    char answer_section[] = {
+    uint8_t answer_section[] = {
             0xC0, 0x0C,             // Name: pointer to domain at offset 12
             0x00, 0x01,             // TYPE: A record (IPv4 address)
             0x00, 0x01,             // CLASS: Internet
