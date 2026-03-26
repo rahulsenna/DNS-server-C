@@ -77,8 +77,8 @@ int main()
             // Header (12 bytes)
             buffer[0], buffer[1], // Transaction ID
             rf_high, rf_low,      // Response flags
-            0x00, 0x01,           // Question Count: 1
-            0x00, 0x01,           // Answer Count: 1 (NOT 0!)
+            buffer[4], buffer[5], // Question Count
+            buffer[4], buffer[5], // Answer Count
             0x00, 0x00,           // Authority Count: 0
             0x00, 0x00,           // Additional Count: 0 
         };
@@ -91,11 +91,17 @@ int main()
             0x00, 0x04,             // RDLENGTH: 4 bytes
             127, 0, 0, 1            // RDATA: 127.0.0.1 (localhost)
     };
-    size_t response_size = bytesRead + sizeof(answer_section);
+
+    uint16_t question_count = ntohs(*(uint16_t*) (buffer + 4));
+    size_t response_size = bytesRead + sizeof(answer_section) * question_count;
     char* response = (char*) malloc(response_size);
     memcpy(response, buffer, bytesRead);
     memcpy(response, header, sizeof(header));
     memcpy(response+bytesRead, answer_section, sizeof(answer_section));
+    for (int i = 1; i < question_count; ++i)
+    {
+      memcpy(response + bytesRead + (i * sizeof(answer_section)), answer_section, sizeof(answer_section));
+    }
 
     // Send response
     if (sendto(udpSocket, response, response_size, 0, (struct sockaddr*) &clientAddress, sizeof(clientAddress)) == -1)
